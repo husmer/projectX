@@ -565,7 +565,7 @@ function setupScreen() {
     h('p', { class: 'muted' },
       `iPhones don't let apps block other apps, so the Shortcuts app does the gating: when ${BLOCKED_APP} opens, `
       + 'a shortcut checks whether it was unlocked recently and, if not, opens this quiz. Passing the quiz runs a '
-      + `second shortcut that saves the unlock time and opens ${BLOCKED_APP}. One-time setup, about 10 minutes.`),
+      + `second shortcut that saves the unlock minutes and opens ${BLOCKED_APP}. One-time setup, about 10 minutes.`),
     h('p', { class: 'muted small' },
       'Use this page in Safari (not a home-screen web app), because progress is stored in Safari. '
       + 'A bookmark or "Add to Home Screen" from Safari is fine.'),
@@ -574,44 +574,80 @@ function setupScreen() {
       'Settings → General → Keyboard → Keyboards → Add New Keyboard → Japanese.',
       'Pick Kana (flick) or Romaji (QWERTY). Switch keyboards with 🌐 while answering.'),
 
-    step(`2. Shortcut "${d.shortcut}"`,
-      'Open Shortcuts → + (new shortcut). Name it exactly: ', h('code', {}, d.shortcut), ' ', copy(d.shortcut),
-      'Add action Save File: [Shortcut Input]. (Tap the file field and pick Shortcut Input; it is the number of minutes.) '
-        + 'Turn off "Ask Where to Save", set the folder to Shortcuts, Subpath ', h('code', {}, UNLOCK_FILE), ' ', copy(UNLOCK_FILE),
-        ', and turn on Overwrite If File Exists.',
-      `Add action Open App: ${BLOCKED_APP}.`,
-      'Then in the shortcut\'s settings (ⓘ at the bottom), make sure "Receive" includes Text.'),
+    h('section', { class: 'card' },
+      h('h2', {}, 'How to put a value into an action'),
+      h('p', {}, 'Blue rounded labels in an action are variables. To put one into an action\'s field (Apple\'s wording):'),
+      h('ul', {},
+        h('li', {}, 'Touch and hold the field, then choose the variable from the list (Shortcut Input, Current Date).'),
+        h('li', {}, 'For the result of an earlier action: tap the field, tap Select Variable, then tap the blue label under that action.'),
+        h('li', {}, 'To remove a variable from a field: tap it, then tap Clear.'))),
 
-    step('3. Shortcut "KotobaGate Check"',
-      'New shortcut, named KotobaGate Check. It checks when the file was last saved and how many minutes it holds, '
-        + 'so no dates have to be written or read as text.',
-      'Add action Get File from Folder: folder Shortcuts, path ', h('code', {}, UNLOCK_FILE), ', turn off "Error If Not Found".',
-      'Add action Get Numbers from Input: [File].',
-      'Add action Get Details of Files: Last Modified Date of [File]. (Tap the input and pick File from the first action.)',
-      'Add action Get Time Between Dates: [Last Modified Date] and [Current Date] in Minutes.',
-      'Add action If: [Time Between Dates] is less than [Numbers]. (Tap the value and pick Numbers.)',
-      'Leave the If part empty. In Otherwise, add Open URLs with the quiz address:',
-      h('code', { class: 'block' }, gateUrl), copy(gateUrl)),
+    step(`2. Shortcut "${d.shortcut}" (saves the unlock)`,
+      'Open the Shortcuts app → Shortcuts tab → + (top right).',
+      ['Tap the name at the top, choose Rename, and type exactly: ', h('code', {}, d.shortcut), ' ', copy(d.shortcut)],
+      'Tap ⓘ (Details) at the bottom, turn on Show in Share Sheet, tap Done. A first block appears: '
+        + '"Receive Any input from Share Sheet". Leave it as it is. This is what makes Shortcut Input available.',
+      'Tap the search field at the bottom, type Save File, and tap it.',
+      'The action reads "Save [File] to …". Touch and hold File and choose Shortcut Input. '
+        + 'It now reads "Save Shortcut Input". (The quiz sends the number of minutes, like 15.)',
+      ['Tap the ▸ arrow on the action to show its options: turn off Ask Where to Save, set the folder to Shortcuts, '
+        + 'set Subpath to ', h('code', {}, UNLOCK_FILE), ' ', copy(UNLOCK_FILE), ', and turn on Overwrite If File Exists.'],
+      `Search for Open App, add it, tap App and choose ${BLOCKED_APP}.`,
+      'Tap Done. The shortcut has exactly these: Receive input, Save File, Open App.'),
+
+    step('3. Shortcut "KotobaGate Check" (decides whether to show the quiz)',
+      'It looks at when the file was last saved and how many minutes it holds, so no dates are written or read as text.',
+      ['New shortcut (+), renamed to exactly: ', h('code', {}, 'KotobaGate Check'), ' ', copy('KotobaGate Check')],
+      ['Add Get File from Folder. Set the folder to Shortcuts and the path to ', h('code', {}, UNLOCK_FILE), ' ', copy(UNLOCK_FILE),
+        '. Tap ▸ and turn off Error If Not Found.'],
+      'Add If. Its input is File. Tap Condition and choose "does not have any value".',
+      ['Inside this first If (before Otherwise), add Open URLs with the quiz address, then add Stop This Shortcut under it: ',
+        h('code', { class: 'block' }, gateUrl), copy(gateUrl)],
+      'Leave the Otherwise of this first If empty. This part sends her to the quiz when there is no unlock file yet, instead of stopping with an error.',
+      'Below End If, add Get Numbers from Input. Tap its input → Select Variable → tap the File label under the first action.',
+      'Add Get Details of Files. Tap Detail and choose Last Modified Date. Then tap its input (it says Numbers) '
+        + 'and choose File instead: tap Select Variable and tap the File label under the first action.',
+      'Add Get Time Between Dates. Set it to: Last Modified Date and Current Date, in Minutes '
+        + '(touch and hold the date fields to pick them; tap the unit to choose Minutes).',
+      'Add a second If. Its input is Time Between Dates. Tap Condition and choose "is less than". '
+        + 'Tap Number, tap Select Variable, and tap the Numbers label under the second action.',
+      'This second If block has three parts: If, Otherwise, End If. Leave the part under If empty.',
+      'Search for Open URLs, add it, and drag it so it sits between Otherwise and End If. '
+        + 'Tap its URL field and paste the quiz address:',
+      [h('code', { class: 'block' }, gateUrl), copy(gateUrl)],
+      'Tap Done. Order: Get File · If no value: Open URLs, Stop This Shortcut, End If · Get Numbers · Get Details · '
+        + 'Get Time Between Dates · If less than: (empty), Otherwise: Open URLs, End If.'),
 
     step(`4. Automation: when ${BLOCKED_APP} opens`,
-      'Shortcuts → Automation tab → + → App.',
-      `Choose ${BLOCKED_APP}, tick "Is Opened", and select "Run Immediately".`,
-      'Next → choose the KotobaGate Check shortcut.',
-      'If there is a "Notify When Run" switch, turn it off.'),
+      'Shortcuts → Automation tab → + (top right) → App.',
+      `Tap Choose, pick ${BLOCKED_APP}, tick "Is Opened" (only), and select "Run Immediately".`,
+      'Tap Next and choose the KotobaGate Check shortcut.',
+      'If there is a "Notify When Run" switch, turn it off.',
+      'An automation from an earlier setup can stay: it only runs KotobaGate Check by name.'),
 
     step('5. Try it',
       `Open ${BLOCKED_APP}. Safari should switch to the quiz.`,
       `Pass the quiz and tap "Open ${BLOCKED_APP}". Safari asks to open Shortcuts: tap Open. `
         + `${BLOCKED_APP} opens and stays open for the unlock time.`,
-      'Or test step 2 alone here: ', h('button', { class: 'small', onClick: () => unlock(1) }, 'Unlock for 1 minute')),
+      ['Or test step 2 alone here: ', h('button', { class: 'small', onClick: () => unlock(1) }, 'Unlock for 1 minute'),
+        ` (${BLOCKED_APP} opens; after a minute it is locked again).`]),
+
+    h('section', { class: 'card' },
+      h('h2', {}, 'Updating from the earlier setup'),
+      h('p', {}, 'The earlier steps saved a date as text (unlocked.txt), and iOS 27 stopped reading it back, '
+        + `so ${BLOCKED_APP} bounced straight back to the quiz. Delete both KotobaGate shortcuts and follow steps 2 and 3 again. `
+        + 'Keep the automation. The old unlocked.txt in Files → Shortcuts → KotobaGate can be deleted.')),
 
     h('section', { class: 'card' },
       h('h2', {}, 'If something goes wrong'),
       h('ul', {},
         h('li', {}, 'The quiz opens even right after unlocking: in the Files app, open Shortcuts → KotobaGate → unlock-minutes.txt. '
-          + 'It should hold just the unlock minutes, like 15. If it is missing, the paths in step 2 and 3 don\'t match. '
-          + 'If it is empty, step 2 isn\'t receiving the minutes (check "Receive" in its settings). '
-          + 'Otherwise run KotobaGate Check by hand and tap each action\'s result to see where it goes wrong.'),
+          + 'It should hold just the unlock minutes, like 15. If it is missing, tap "Unlock for 1 minute" in step 5 (that runs step 2 with input) '
+          + 'and look again; if it is still missing, step 2 didn\'t save it: check its Save File folder and Subpath. '
+          + 'If it is empty, step 2 isn\'t receiving the minutes (check that Show in Share Sheet is on and Save File saves Shortcut Input).'),
+        h('li', {}, 'To see what KotobaGate Check is thinking: right after unlocking, add a Show Result action after '
+          + 'Get Time Between Dates and run the shortcut with ▶. It should show a small number (minutes since unlocking), '
+          + 'smaller than the number in the file. Remove Show Result afterwards.'),
         h('li', {}, 'Safari keeps opening new tabs: in Settings → Apps → Safari → Close Tabs, choose After One Day.'),
         h('li', {}, 'To pause the gate, open the automation and turn it off.'))),
   ));
