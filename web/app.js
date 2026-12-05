@@ -600,18 +600,23 @@ function setupScreen() {
       ['New shortcut (+), renamed to exactly: ', h('code', {}, 'KotobaGate Check'), ' ', copy('KotobaGate Check')],
       ['Add Get File from Folder. Set the folder to Shortcuts and the path to ', h('code', {}, UNLOCK_FILE), ' ', copy(UNLOCK_FILE),
         '. Tap ▸ and turn off Error If Not Found.'],
-      'Add Get Numbers from Input. It picks up File from the action above by itself.',
+      'Add If. Its input is File. Tap Condition and choose "does not have any value".',
+      ['Inside this first If (before Otherwise), add Open URLs with the quiz address, then add Stop This Shortcut under it: ',
+        h('code', { class: 'block' }, gateUrl), copy(gateUrl)],
+      'Leave the Otherwise of this first If empty. This part sends her to the quiz when there is no unlock file yet, instead of stopping with an error.',
+      'Below End If, add Get Numbers from Input. Tap its input → Select Variable → tap the File label under the first action.',
       'Add Get Details of Files. Tap Detail and choose Last Modified Date. Then tap its input (it says Numbers) '
         + 'and choose File instead: tap Select Variable and tap the File label under the first action.',
       'Add Get Time Between Dates. Set it to: Last Modified Date and Current Date, in Minutes '
         + '(touch and hold the date fields to pick them; tap the unit to choose Minutes).',
-      'Add If. Its input is Time Between Dates. Tap Condition and choose "is less than". '
+      'Add a second If. Its input is Time Between Dates. Tap Condition and choose "is less than". '
         + 'Tap Number, tap Select Variable, and tap the Numbers label under the second action.',
-      'The If block has three parts: If, Otherwise, End If. Leave the part under If empty.',
+      'This second If block has three parts: If, Otherwise, End If. Leave the part under If empty.',
       'Search for Open URLs, add it, and drag it so it sits between Otherwise and End If. '
         + 'Tap its URL field and paste the quiz address:',
       [h('code', { class: 'block' }, gateUrl), copy(gateUrl)],
-      'Tap Done. Order: Get File, Get Numbers, Get Details, Get Time Between Dates, If, (empty), Otherwise, Open URLs, End If.'),
+      'Tap Done. Order: Get File · If no value: Open URLs, Stop This Shortcut, End If · Get Numbers · Get Details · '
+        + 'Get Time Between Dates · If less than: (empty), Otherwise: Open URLs, End If.'),
 
     step(`4. Automation: when ${BLOCKED_APP} opens`,
       'Shortcuts → Automation tab → + (top right) → App.',
@@ -637,7 +642,8 @@ function setupScreen() {
       h('h2', {}, 'If something goes wrong'),
       h('ul', {},
         h('li', {}, 'The quiz opens even right after unlocking: in the Files app, open Shortcuts → KotobaGate → unlock-minutes.txt. '
-          + 'It should hold just the unlock minutes, like 15. If it is missing, the paths in step 2 and 3 don\'t match. '
+          + 'It should hold just the unlock minutes, like 15. If it is missing, tap "Unlock for 1 minute" in step 5 (that runs step 2 with input) '
+          + 'and look again; if it is still missing, step 2 didn\'t save it: check its Save File folder and Subpath. '
           + 'If it is empty, step 2 isn\'t receiving the minutes (check that Show in Share Sheet is on and Save File saves Shortcut Input).'),
         h('li', {}, 'To see what KotobaGate Check is thinking: right after unlocking, add a Show Result action after '
           + 'Get Time Between Dates and run the shortcut with ▶. It should show a small number (minutes since unlocking), '

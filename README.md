@@ -49,10 +49,12 @@ The step-by-step Shortcuts setup is on the page itself (**Setup guide**), with c
    - **Open App**: Instagram.
 3. **Shortcut "KotobaGate Check"**:
    - **Get File from Folder**: folder Shortcuts, path `KotobaGate/unlock-minutes.txt`, Error If Not Found off.
-   - **Get Numbers from Input** (from File).
+   - **If** *File* **does not have any value** → **Open URLs** (the quiz address below) → **Stop This Shortcut** → End If.
+     Without this, a missing file makes the later date actions stop with an error instead of showing the quiz.
+   - **Get Numbers from Input** (input: *File*, via Select Variable).
    - **Get Details of Files**: Detail *Last Modified Date*, input *File* (Select Variable → the File label).
    - **Get Time Between Dates**: *Last Modified Date* and *Current Date*, in **Minutes**.
-   - **If** *Time Between Dates* **is less than** *Numbers* (Select Variable → the Numbers label). Leave the If part empty.
+   - Second **If**: *Time Between Dates* **is less than** *Numbers* (Select Variable → the Numbers label). Leave the If part empty.
    - Under **Otherwise**: **Open URLs** `https://husmer.github.io/projectX/#gate`.
 4. **Automation:** Automation tab → + → App → Instagram, *Is Opened*, *Run Immediately* → KotobaGate Check.
 5. **Try it:** open Instagram, pass the quiz, tap "Open Instagram", allow Safari to open Shortcuts.
