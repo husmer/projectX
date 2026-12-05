@@ -33,13 +33,33 @@ If anything breaks, the quiz screen has an **Emergency skip** (30-second wait, t
 The same idea for iPhone, as a web page in [`web/`](web/): a JLPT N5 Japanese quiz in front of Instagram.
 iOS doesn't let apps block other apps, so the gate is a Shortcuts automation:
 opening Instagram runs a shortcut that opens the quiz in Safari unless it was unlocked recently,
-and passing the quiz runs a second shortcut that saves the unlock time and opens Instagram.
+and passing the quiz runs a second shortcut that saves the unlock minutes and opens Instagram.
 
 Question types: English → Japanese (kana or kanji), kanji → reading (kana or romaji), and fill in the blank.
 Known words are chosen by topic group (26 groups, "Know all" or tick single words); the quiz also has the word list, practice mode, spaced repetition and the emergency skip.
 
 The page is published to GitHub Pages by `.github/workflows/web.yml` from the default branch.
-The step-by-step Shortcuts setup is on the page itself (**Setup guide**).
+The step-by-step Shortcuts setup is on the page itself (**Setup guide**), with copy buttons. The same steps:
+
+1. **Japanese keyboard:** Settings → General → Keyboard → Keyboards → Add New Keyboard → Japanese.
+2. **Shortcut "KotobaGate Unlock"** (Shortcuts → + → rename):
+   - ⓘ (Details) → turn on **Show in Share Sheet** → Done. This adds the "Receive input" block, which makes *Shortcut Input* available.
+   - **Save File**: touch and hold *File* → **Shortcut Input** (the quiz sends the minutes, e.g. `15`).
+     Options (▸): Ask Where to Save off, folder **Shortcuts**, Subpath `KotobaGate/unlock-minutes.txt`, Overwrite If File Exists on.
+   - **Open App**: Instagram.
+3. **Shortcut "KotobaGate Check"**:
+   - **Get File from Folder**: folder Shortcuts, path `KotobaGate/unlock-minutes.txt`, Error If Not Found off.
+   - **Get Numbers from Input** (from File).
+   - **Get Details of Files**: Detail *Last Modified Date*, input *File* (Select Variable → the File label).
+   - **Get Time Between Dates**: *Last Modified Date* and *Current Date*, in **Minutes**.
+   - **If** *Time Between Dates* **is less than** *Numbers* (Select Variable → the Numbers label). Leave the If part empty.
+   - Under **Otherwise**: **Open URLs** `https://husmer.github.io/projectX/#gate`.
+4. **Automation:** Automation tab → + → App → Instagram, *Is Opened*, *Run Immediately* → KotobaGate Check.
+5. **Try it:** open Instagram, pass the quiz, tap "Open Instagram", allow Safari to open Shortcuts.
+
+No date is written or read as text: Check compares the file's last-modified time with the minutes inside it.
+(The earlier setup saved an ISO date to `unlocked.txt`; on iOS 27 the Check shortcut stopped reading it back,
+so Instagram bounced straight back to the quiz. Rebuild both shortcuts with the steps above; the automation can stay.)
 Tests: `cd web && node --test`. To try it locally, copy `web/*` and `wordlists/jlpt_n5*.tsv` into one folder and serve it
 (`python3 -m http.server`).
 
