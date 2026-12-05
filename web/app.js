@@ -4,6 +4,7 @@ import {
 } from './logic.js';
 
 const BLOCKED_APP = 'Instagram';
+const UNLOCK_FILE = 'KotobaGate/unlock-minutes.txt';
 /** Until this many words are marked as known, the quiz uses the whole list. */
 const MIN_KNOWN = 5;
 const SKIP_MINUTES = 5;
@@ -575,19 +576,20 @@ function setupScreen() {
 
     step(`2. Shortcut "${d.shortcut}"`,
       'Open Shortcuts → + (new shortcut). Name it exactly: ', h('code', {}, d.shortcut), ' ', copy(d.shortcut),
-      'Add action Date (it gives Current Date).',
-      'Add action Adjust Date: Add  [Shortcut Input]  minutes  to  [Date]. (Tap the number field and pick Shortcut Input.)',
-      'Add action Format Date: [Adjusted Date], Date Format: ISO 8601, Include Time: on.',
-      'Add action Save File: [Formatted Date]. Turn off "Ask Where to Save", set the folder to Shortcuts, '
-        + 'Subpath ', h('code', {}, 'KotobaGate/unlocked.txt'), ', and turn on Overwrite If File Exists.',
-      `Add action Open App: ${BLOCKED_APP}.`),
+      'Add action Save File: [Shortcut Input]. (Tap the file field and pick Shortcut Input; it is the number of minutes.) '
+        + 'Turn off "Ask Where to Save", set the folder to Shortcuts, Subpath ', h('code', {}, UNLOCK_FILE), ' ', copy(UNLOCK_FILE),
+        ', and turn on Overwrite If File Exists.',
+      `Add action Open App: ${BLOCKED_APP}.`,
+      'Then in the shortcut\'s settings (ⓘ at the bottom), make sure "Receive" includes Text.'),
 
     step('3. Shortcut "KotobaGate Check"',
-      'New shortcut, named KotobaGate Check.',
-      'Add action Get File from Folder: folder Shortcuts, path ', h('code', {}, 'KotobaGate/unlocked.txt'),
-        ', turn off "Error If Not Found".',
-      'Add action Get Dates from Input: [File].',
-      'Add action If: [Current Date] is before [Dates]. (Tap Input → Current Date; the If needs a date to compare.)',
+      'New shortcut, named KotobaGate Check. It checks when the file was last saved and how many minutes it holds, '
+        + 'so no dates have to be written or read as text.',
+      'Add action Get File from Folder: folder Shortcuts, path ', h('code', {}, UNLOCK_FILE), ', turn off "Error If Not Found".',
+      'Add action Get Numbers from Input: [File].',
+      'Add action Get Details of Files: Last Modified Date of [File]. (Tap the input and pick File from the first action.)',
+      'Add action Get Time Between Dates: [Last Modified Date] and [Current Date] in Minutes.',
+      'Add action If: [Time Between Dates] is less than [Numbers]. (Tap the value and pick Numbers.)',
       'Leave the If part empty. In Otherwise, add Open URLs with the quiz address:',
       h('code', { class: 'block' }, gateUrl), copy(gateUrl)),
 
@@ -606,8 +608,10 @@ function setupScreen() {
     h('section', { class: 'card' },
       h('h2', {}, 'If something goes wrong'),
       h('ul', {},
-        h('li', {}, 'The quiz opens even right after unlocking: run KotobaGate Check by hand and see which step fails. '
-          + 'Usually the file path in step 2 and step 3 doesn\'t match.'),
+        h('li', {}, 'The quiz opens even right after unlocking: in the Files app, open Shortcuts → KotobaGate → unlock-minutes.txt. '
+          + 'It should hold just the unlock minutes, like 15. If it is missing, the paths in step 2 and 3 don\'t match. '
+          + 'If it is empty, step 2 isn\'t receiving the minutes (check "Receive" in its settings). '
+          + 'Otherwise run KotobaGate Check by hand and tap each action\'s result to see where it goes wrong.'),
         h('li', {}, 'Safari keeps opening new tabs: in Settings → Apps → Safari → Close Tabs, choose After One Day.'),
         h('li', {}, 'To pause the gate, open the automation and turn it off.'))),
   ));
